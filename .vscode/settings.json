@@ -1,8 +1,0 @@
-{
-  "files.exclude": {
-    "vault/.obsidian/workspace*.json": true
-  },
-  "[markdown]": {
-    "editor.wordWrap": "on"
-  }
-}

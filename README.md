@@ -7,6 +7,11 @@ There are two tools. The `build-map` skill for Claude Code reads a text and writ
 short note per concept. The "Graded concept map" plugin for Obsidian draws the map from
 those notes.
 
+## Using it from this folder
+
+Open `vault/` as a vault in Obsidian and turn on the plugin, as in step 3 below. Open
+Claude Code in this folder to build maps. The notes go in `vault/concepts/`.
+
 ## Setting it up in a project
 
 1. Copy `.claude/skills/build-map/` into the project's `.claude/skills/`.
