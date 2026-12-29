@@ -79,3 +79,28 @@
   stroke: var(--background-primary);
   stroke-width: 2;
 }
+.graded-map-svg .mark text {
+  fill: var(--text-muted);
+  font-size: 12px;
+  text-anchor: middle;
+}
+.graded-map-svg .mark.unknown path {
+  stroke: var(--text-muted);
+}
+.graded-map-svg .concept.ready rect {
+  stroke-width: 3;
+}
+.graded-map-svg .skipped {
+  opacity: 0.35;
+}
+.graded-map-order li {
+  margin-bottom: var(--size-4-1);
+}
+.graded-map-state {
+  margin-left: var(--size-4-2);
+  color: var(--text-accent);
+  font-size: var(--font-ui-smaller);
+}
+.graded-map-test {
+  user-select: text;
+}
