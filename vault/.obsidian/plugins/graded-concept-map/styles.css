@@ -90,6 +90,10 @@
 .graded-map-svg .concept.ready rect {
   stroke-width: 3;
 }
+.graded-map-svg .concept .deeper {
+  fill: var(--text-accent);
+  font-size: 9px;
+}
 .graded-map-svg .skipped {
   opacity: 0.35;
 }

@@ -1,7 +1,7 @@
 // Graded concept map: click a concept in Obsidian's graph to see everything it
 // depends on, arranged by grade.
 //
-// The rules for notes and arrows are in the build-map skill. Obsidian loads this file as it is;
+// The rules for notes and arrows are in the concept-maps skill. Obsidian loads this file as it is;
 // there is no build step.
 
 const {
@@ -15,11 +15,20 @@ const HEADING = /^##[ \t]+(.+?)[ \t]*\r?$/m;
 
 // --- The model -------------------------------------------------------------
 
+/** Whether a note has nothing in it, as when Obsidian makes one for a clicked link. */
+function isBlank(text) {
+  return !text
+    .replace(/^---\r?\n[\s\S]*?\r?\n---/, "")
+    .replace(/^(#+[ \t].*|#+|Answer:|-)[ \t]*\r?$/gm, "")
+    .trim();
+}
+
 /** Turn {concept: note text} into a Map of concept -> the concepts it needs. */
 function parseNotes(texts) {
   const names = new Map(Object.keys(texts).map((n) => [n.toLowerCase(), n]));
   const notes = new Map();
   for (const [name, text] of Object.entries(texts)) {
+    if (isBlank(text)) continue;
     const parts = text.split(HEADING);
     const targets = [];
     for (let i = 1; i < parts.length; i += 2) {
@@ -83,6 +92,15 @@ function readTest(text) {
   return { question: question.trim(), answer: answer.join("Answer:").trim() };
 }
 
+/** Return the concepts a note needs that have no note, so are not on the map. */
+function readUnmapped(text) {
+  const parts = text.split(HEADING);
+  const i = parts.findIndex((part, n) => n % 2 && part.toLowerCase() === "not mapped yet");
+  if (i < 0) return [];
+  return [...parts[i + 1].matchAll(/^[ \t]*[-*][ \t]+(.+?)[ \t]*\r?$/gm)]
+    .map(([, name]) => plainText(name));
+}
+
 /** Return the sentence of a note's What or How section that first links `target`. */
 function reasonFor(text, target) {
   const parts = text.split(HEADING);
@@ -111,11 +129,11 @@ function plainText(text) {
  * every understood concept: what lies only below those is not needed.
  *
  * - toLearn: the concepts still to learn, in an order in which to learn them
- * - ready: those of them that need nothing else first
+ * - ready: those of them that need nothing else first, whether on the map or not
  * - skipped: the concepts that are only needed by understood ones
  * - longestChain: how many concepts are on the longest chain still to learn
  */
-function measureDistance(notes, grades, understood) {
+function measureDistance(notes, grades, understood, unmapped = new Map()) {
   const needed = new Set();
   const reached = new Set();
   const visit = (name) => {
@@ -138,7 +156,7 @@ function measureDistance(notes, grades, understood) {
   return {
     toLearn,
     // Looks past the grades shown, so a hidden prerequisite still counts.
-    ready: new Set(toLearn.filter((name) => notes.has(name) &&
+    ready: new Set(toLearn.filter((name) => notes.has(name) && !unmapped.get(name)?.length &&
       notes.get(name).every((target) => understood.has(target)))),
     skipped: new Set([...grades.keys()].filter((name) => !reached.has(name))),
     longestChain: Math.max(0, ...chains.values()),
@@ -245,11 +263,12 @@ const MARKS = {
 
 /**
  * Draw the map. `marks` has what the reader said about each note, `distance` comes
- * from measureDistance, and `reasons(name)` says why a concept is on the map.
+ * from measureDistance, `unmapped` what each note needs that is not on the map, and
+ * `reasons(name)` says why a concept is on the map.
  * `onConcept(name, event)` runs when a concept is chosen, and `onMark(name)` when
  * its circle is.
  */
-function drawMap(notes, grades, marks, distance, reasons, onConcept, onMark) {
+function drawMap(notes, grades, marks, distance, unmapped, reasons, onConcept, onMark) {
   const make = (tag, attributes, parent) => {
     const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [key, value] of Object.entries(attributes)) el.setAttribute(key, value);
@@ -280,6 +299,7 @@ function drawMap(notes, grades, marks, distance, reasons, onConcept, onMark) {
     const exists = notes.has(name);
     const known = marks.get(name) ?? null;
     const skipped = distance.skipped.has(name);
+    const deeper = unmapped.get(name) ?? [];
     const classes = ["concept"];
     if (!exists) classes.push("missing");
     if (known) classes.push("understood");
@@ -290,10 +310,14 @@ function drawMap(notes, grades, marks, distance, reasons, onConcept, onMark) {
       x: x - width / 2, y: y - height / 2, width, height, rx: 17,
     }, group);
     make("text", { x, y: y + 5 }, group).textContent = name;
+    if (deeper.length) {
+      make("text", { x, y: y + height / 2 + 13, class: "deeper" }, group).textContent = "• • •";
+    }
     make("title", {}, group).textContent = [
       exists ? "" : "No note yet.",
       skipped ? "Not needed: only concepts you understand rely on it." : "",
       distance.ready.has(name) ? "Ready to learn: you know everything it needs." : "",
+      deeper.length ? `Not mapped yet: ${deeper.join(", ")}.` : "",
       ...reasons(name),
     ].filter(Boolean).join("\n");
     if (!exists) continue;
@@ -413,8 +437,9 @@ class GradedMapView extends ItemView {
 
     const shown = new Map(
       [...grades].filter(([, grade]) => !this.limit || grade <= this.limit));
-    const understood = new Set([...marks.keys()].filter((name) => marks.get(name)));
-    const distance = measureDistance(notes, shown, understood);
+    const understood = new Set([...marks.keys()].filter((name) => marks.get(name) && notes.has(name)));
+    const unmapped = new Map([...notes.keys()].map((name) => [name, readUnmapped(texts[name])]));
+    const distance = measureDistance(notes, shown, understood, unmapped);
     const openNote = (name) => {
       const file = this.plugin.conceptFiles().find((f) => f.basename === name);
       if (file) this.app.workspace.openLinkText(file.path, "", "tab");
@@ -426,7 +451,7 @@ class GradedMapView extends ItemView {
       .map((user) => `Needed for ${user}: ${reasonFor(texts[user], name)}`);
 
     this.contentEl.createDiv({ cls: "graded-map-drawing" }).appendChild(
-      drawMap(notes, shown, marks, distance, reasons, (name, event) => {
+      drawMap(notes, shown, marks, distance, unmapped, reasons, (name, event) => {
         if (name === this.start || Keymap.isModEvent(event)) openNote(name);
         else this.show(name);
       }, (name) => this.mark(name, texts[name], marks.get(name))));
@@ -455,6 +480,12 @@ class GradedMapView extends ItemView {
         } else item.createSpan({ text: name });
         const state = !notes.has(name) ? "no note yet" : ready.has(name) ? "ready to learn" : "";
         if (state) item.createSpan({ cls: "graded-map-state", text: state });
+        const deeper = unmapped.get(name) ?? [];
+        if (deeper.length) {
+          item.createSpan({
+            cls: "graded-map-state", text: `not mapped yet: ${deeper.join(", ")}`,
+          });
+        }
         const [reason] = reasons(name, toLearn);
         if (reason) item.createDiv({ cls: "graded-map-message", text: reason });
       }
@@ -624,5 +655,6 @@ class GradedMapPlugin extends Plugin {
 
 module.exports = GradedMapPlugin;
 module.exports.model = {
-  parseNotes, gradeConcepts, layOut, readMark, readTest, reasonFor, measureDistance,
+  parseNotes, gradeConcepts, layOut, readMark, readTest, readUnmapped, reasonFor,
+  isBlank, measureDistance,
 };
