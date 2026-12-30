@@ -58,6 +58,9 @@ their end, under "Not mapped yet".
 
     /concept-maps add 2 rounds from warp
 
+If its note has nothing listed under "Not mapped yet", the skill first explains more in that
+note, one level further down, and goes on from there.
+
 **To remove concepts**, name them:
 
     /concept-maps remove warp and fetch-stage

@@ -33,7 +33,8 @@ In the folder `concepts/` at the top of the Obsidian vault, one note per concept
 file name is the concept's name, in lowercase with dashes, as in `program-counter.md`. The
 vault is the folder that contains `.obsidian/`. Search the project for it, hidden folders
 included. If there are several, take the one with `.obsidian/plugins/graded-concept-map/`.
-If there is none, ask the user where the vault is. Create `concepts/` if it is missing.
+If there is none, ask the user where the vault is. Create `concepts/` if it is missing. It
+goes next to `.obsidian/`, never inside it: Obsidian does not show notes that are in there.
 
 Write nothing outside that folder, and do not save a copy of the text.
 
@@ -79,10 +80,13 @@ Every note has this layout:
   and empty if they have not been asked. Write new notes with it empty, and fill it in or
   change it only when the user tells you.
 - **What** says what the concept is. Every note has it.
-- **How** says how it works or how it is done. Leave the section out for a pure
-  definition.
+- **How** says how it works or how it is done, and names every concept that relies on.
+  Everything that acts, or that is done in steps, has this section: a part, a mechanism, a
+  method, an operation. Leave it out only for a pure definition, such as a group, a quantity
+  or a kind of thing. Do not leave it out to save links.
 - **Test question** asks what the thing does in a simple case, followed by a line
-  starting with `Answer:`. The note alone must be enough to answer it.
+  starting with `Answer:`. A reader who knows the linked concepts must be able to answer
+  it from the note alone.
 - **Not mapped yet** lists the concepts the note needs that have no note, one per line,
   by the name its note would have and without a link. Leave the section out if there are none.
 
@@ -109,14 +113,32 @@ For example, `compound-interest.md`:
 
 Rules:
 
-- One concept per note, small enough that a reader can say whether they understand it.
+- One concept per note, small enough that a reader can say whether they understand it. If a
+  note has to explain a second concept on the way, and other notes use that concept too,
+  it is a concept of its own: give it a note or list it, and do not explain it in passing.
 - Keep only what is needed to understand the concept. If a sentence can be cut and the
   test question can still be answered, cut it.
-- Link a concept if the explanation fails for a reader who does not know it. Do not link
-  examples, analogies or side remarks.
+- **Simplest explanation.** Explain a concept only as far as the notes that link to it need,
+  in the context of the text. There is usually more than one way to explain it: take the one
+  that relies on the fewest other concepts. What a note links to must be more basic than the
+  note itself. The basic concepts of a field usually need no links at all: "Interest is money
+  paid for the use of someone else's money" is enough, without banks, loans or credit.
+- **Arrow test.** Link a concept only if the explanation fails for a reader who does not know
+  it. To test this, put "something" or "the machine" in its place. If the reader can still
+  tell what the note's concept is, and answer the test question, the concept is not needed:
+  do not link it. What a thing is part of, where it sits, who uses it and what it is made of
+  are seldom needed.
+  Examples, analogies and side remarks never are. But the parts that do the work in How
+  are needed: if a step goes by what some part holds or does, name that part.
+- **Few links.** Most notes need one to four links. More than five means that the note goes
+  into detail that belongs in the notes below it, or covers more than one concept. Say what
+  the main parts do for this concept, and leave how each of them works to its own note.
+- **No arrow, no name.** If a concept has a note but is not needed here, do not use its name:
+  say it in plain words. Then every concept that is named is also linked.
 - Name every concept the explanation relies on, and link it the first time it appears.
   If it has no note, list it under Not mapped yet instead. Never leave a needed technical
-  term both unlinked and unlisted.
+  term both unlinked and unlisted. This holds even if a linked note leads to that concept
+  as well: the arrows of a note must show everything that note needs.
 - Everyday words and ideas need no link.
 - **Names.** Write note names in the singular, all in lowercase, with a dash for each space:
   `thread`, `program-counter`, `simt-execution-model`. Use only letters, digits and
@@ -157,15 +179,19 @@ Rules:
    - If the same word means something else here, write a new note with a more specific
      name.
 
-4. **Write the starting note.** Base it on the text. Name every concept it cannot do
-   without: link those that have a note, and list the others under Not mapped yet.
+4. **Write the starting note.** Base it on the text, but do not summarise the text: explain
+   the one idea that everything else in it serves. The rule about few links holds here too,
+   also when the text covers many parts. Name every concept the note cannot do without: link those that have a note, and list the others under Not mapped yet.
 
 5. **Work outward in rounds.** The starting note is round 1. Each next round goes one step
    deeper from the notes of the round before:
    - Collect the concepts those notes list under Not mapped yet. Also take any concept they
      link to that has no note.
-   - Write a note for each. It links to concepts that have a note, including the others of
-     this round, and lists what else it needs under Not mapped yet.
+   - Put each to the arrow test again, in the notes of this build that list it. If a note
+     works without it, reword that note and take the concept off its list. Write no note for a
+     concept that is then no longer listed.
+   - Write a note for each of the others. It links to concepts that have a note, including
+     the others of this round, and lists what else it needs under Not mapped yet.
    - Search all of `concepts/` for notes that list these concepts, including notes of
      other maps and notes marked as understood. In each, turn the name into a link where
      the text first uses it, and take it off the list. Remove the section when it is empty.
@@ -183,16 +209,41 @@ Rules:
    Before you add a link, check that the linked concept does not lead back to this
    one. If it does, split one of them as "No loops" describes.
 
-6. **Check each new note.**
-   - Can the test question be answered from the note and the concepts it links to?
-   - Go through it sentence by sentence. Without this sentence, would the reader still
-     know what the concept is and be able to answer the test question? If so, cut it.
-     The text often adds advice, consequences, history or reasons to care. Those are
-     about the concept but are not needed to understand it, so leave them out, even
-     when the text includes them. If cutting removes a link, that is fine.
-   - For each link, does the explanation really fail without it? If not, remove it.
-   - Is a needed technical term neither linked nor listed under Not mapped yet? If so, do
-     one or the other.
+6. **Check the new notes.** Do this after the last round, for the notes of every round. A
+   note from an early round often mentions a concept that only got its own note later. Read
+   the notes back from the files, and make these passes in order:
+
+   1. **Cut.** Go through each note sentence by sentence. Without this sentence, would the
+      reader still know what the concept is and be able to answer the test question? If so,
+      cut it. The text often adds advice, consequences, history or reasons to care. Those
+      are about the concept but are not needed to understand it, so leave them out, even
+      when the text includes them.
+   2. **Needless links.** Put every link to the arrow test. If the concept is not needed,
+      remove the link and say it in plain words. Be strict here: each needless link gives
+      the reader more to learn, and can push everything below it a grade deeper. Look first at the longest chain,
+      at basic concepts that link to others, and at notes with more than five links.
+   3. **Facts.** Compare each statement that comes from the text with the text again. Look
+      hard at words like "every", "always", "only" and "never", and at simplifications: a
+      note may leave out a special case, but may not say something that is false for it.
+   4. **Missing links.** List the names of all the notes in `concepts/`. Search the What and
+      How of each new note for each name, with a search command and not by eye. Search for
+      the words, not the dashes, and also for the plural, the abbreviation and other words
+      for the same concept: "PTE" and "entry" for `page-table-entry`, "physical page" for
+      `page`. A name inside a longer concept's name does not count, such as "cache" in "walk
+      cache". Every other place where a note names a concept it does not link is a mistake:
+      link it where it first appears if the note needs it, and otherwise say it in plain
+      words. Only a word in its everyday meaning may stay as it is.
+   5. **Missing concepts.** Read each new note as someone new to the subject. If a technical
+      term is neither linked nor explained by its sentence, put it to the arrow test. If the
+      note needs it, list it under Not mapped yet, by the same name in every note. If not,
+      use plain words.
+   6. **Test question.** Answer it using only the note, taking the linked concepts as known.
+      If you need anything else, the note lacks something.
+
+   If one of the notes you wrote is no longer linked from any note, delete it, unless it is
+   the starting note.
+   If a new link would make a loop, reword or split as "No loops" describes. If you changed
+   any note, do pass 4 again, until it finds nothing.
 
    Then follow every link from the starting concept, in reused notes too, and check that
    the file it points to exists in `concepts/` and is not blank. If one is missing, write
@@ -261,7 +312,13 @@ Not mapped yet or link to a concept that has no note. Go deeper from those, as i
 Do not follow the links of a concept marked `understood: true`, or write notes for what it
 lists, unless it is the one the user named: they do not need what lies below it. Do the number of
 rounds they asked for, or one if they gave no number, then steps 6 and 7 and the report,
-with the named concept as the start. If there is nothing to go deeper from, say so.
+with the named concept as the start.
+
+If there is nothing to go deeper from, the user is telling you that the note of the named
+concept is not enough for them. Explain more in that note: how the thing works, one level
+further down than now, with the concepts this relies on. Keep what is there, and count
+this as part of the first round. Do this only for the concept they named. If it is a
+word that cannot be explained by anything more basic, say so instead.
 
 If the user names the text the map was built from, read it first for context.
 
